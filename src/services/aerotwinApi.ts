@@ -14,8 +14,9 @@ export const DEFAULT_CHAT_LOCATION = {
   longitude: 77.209,
 } as const;
 
-const RAW_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim();
-const API_BASE_URL = RAW_BASE_URL.replace(/\/+$/, '');
+// Frontend always calls same-origin Vercel proxy routes (/health, /api/live, /api/forecast/historical, /api/chat)
+// Never call Cloud Run directly or expose Google/Gemini credentials in the browser.
+const API_BASE_URL = '';
 
 const HEALTH_CACHE_TTL_MS = 30_000;
 const LIVE_CACHE_TTL_MS = 120_000;
@@ -152,14 +153,6 @@ async function fetchWithTimeout<T>(
   path: string,
   init: RequestInit & { timeoutMs?: number } = {}
 ): Promise<T> {
-  if (!API_BASE_URL) {
-    throw new AeroTwinApiError(
-      'Backend API URL is not configured. Set VITE_API_BASE_URL in your environment.',
-      'UNCONFIGURED',
-      { retryable: false }
-    );
-  }
-
   const { timeoutMs = 15_000, signal: externalSignal, ...fetchInit } = init;
   const controller = new AbortController();
 
@@ -189,6 +182,15 @@ async function fetchWithTimeout<T>(
       },
     });
 
+    const contentType = response.headers.get('content-type') ?? '';
+    if (!contentType.includes('application/json')) {
+      throw new AeroTwinApiError(
+        'Same-origin API proxy is unavailable in this environment (expected JSON response).',
+        'SERVICE_UNAVAILABLE',
+        { status: response.status, retryable: true }
+      );
+    }
+
     if (!response.ok) {
       let detail = '';
       try {
@@ -196,6 +198,14 @@ async function fetchWithTimeout<T>(
         detail = pickString(asRecord(errBody), ['detail', 'message', 'error']) ?? '';
       } catch {
         // Ignore JSON parse failure on non-JSON error responses
+      }
+
+      if (response.status === 401 || response.status === 403) {
+        throw new AeroTwinApiError(
+          detail || 'Verified user authentication is required to access AeroTwin Assistant.',
+          'HTTP_ERROR',
+          { status: response.status, retryable: false }
+        );
       }
 
       if (response.status === 429) {
@@ -432,7 +442,7 @@ function normalizeChatResponse(raw: unknown): ChatApiResponse {
 
 export const aerotwinApi = {
   isBackendConfigured(): boolean {
-    return Boolean(API_BASE_URL);
+    return true;
   },
 
   getApiBaseUrl(): string {

@@ -699,6 +699,7 @@ export const AIChatbot: React.FC<AIChatbotProps> = ({ currentLocation }) => {
                 ref={inputRef}
                 id={inputId}
                 rows={1}
+                maxLength={1000}
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleTextareaKeyDown}
