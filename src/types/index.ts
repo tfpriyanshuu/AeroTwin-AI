@@ -253,3 +253,16 @@ export interface HourlyForecastPoint {
   windSpeed: number;
 }
 
+export interface LiveAirQualityMeta {
+  usAqi: number | null;
+  cpcbAqi: number | null;
+  usAqiCategory: AQICategory;
+  cpcbAqiCategory: AQICategory;
+  dataSource: string;
+  isModelEstimate: boolean;
+  timestamp: string;
+  backendSynced: boolean;
+  fetchError?: string | null;
+}
+
+

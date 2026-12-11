@@ -134,7 +134,7 @@ export const PollutionMap: React.FC<PollutionMapProps> = ({
     currentLocation?.lng ?? 77.2090
   ]);
   const [mapZoom, setMapZoom] = useState<number>(currentLocation ? 9 : 6);
-  const [isLayerControlOpen, setIsLayerControlOpen] = useState<boolean>(true);
+  const [isLayerControlOpen, setIsLayerControlOpen] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [basemap, setBasemap] = useState<BasemapStyle>('voyager');
 
@@ -312,29 +312,26 @@ export const PollutionMap: React.FC<PollutionMapProps> = ({
     }
   };
 
-  // Basemap Tile URL Resolver
+  // Basemap Tile URL Resolver (100% keyless public tile providers)
   const getTileUrl = () => {
     switch (basemap) {
       case 'satellite':
         return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
       case 'dark':
-        return 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png';
+        return 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
       case 'osm':
-        return 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+        return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
       case 'voyager':
       default:
-        return 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+        return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
     }
   };
 
   const getTileAttribution = () => {
-    if (basemap === 'satellite') {
-      return '&copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community';
-    }
     if (basemap === 'osm') {
       return '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
     }
-    return '&copy; <a href="https://carto.com/">CARTO</a> &copy; OpenStreetMap';
+    return '&copy; Esri, HERE, Garmin, OpenStreetMap contributors';
   };
 
   return (
@@ -383,9 +380,9 @@ export const PollutionMap: React.FC<PollutionMapProps> = ({
             aria-label="Basemap style selection"
             className="bg-transparent text-ivory-100 text-[11px] outline-none cursor-pointer pr-1"
           >
-            <option value="voyager" className="bg-[#141d18] text-ivory-100">Clean Light</option>
+            <option value="voyager" className="bg-[#141d18] text-ivory-100">Street Map</option>
             <option value="satellite" className="bg-[#141d18] text-ivory-100">Satellite View</option>
-            <option value="dark" className="bg-[#141d18] text-ivory-100">Dark Matter</option>
+            <option value="dark" className="bg-[#141d18] text-ivory-100">Dark Canvas</option>
             <option value="osm" className="bg-[#141d18] text-ivory-100">OpenStreetMap</option>
           </select>
         </div>
@@ -435,7 +432,6 @@ export const PollutionMap: React.FC<PollutionMapProps> = ({
           key={basemap}
           attribution={getTileAttribution()}
           url={getTileUrl()}
-          subdomains={basemap === 'satellite' ? [] : ['a', 'b', 'c', 'd']}
           maxZoom={19}
         />
 
@@ -447,24 +443,30 @@ export const PollutionMap: React.FC<PollutionMapProps> = ({
         </div>
 
         {/* 1. LAYER: Active Searched Location Pin */}
-        {currentLocation && selectedRegion && (
+        {currentLocation && (selectedRegion || regions[0]) && (() => {
+          const activeReg = selectedRegion || regions[0];
+          return (
           <Marker
             position={[currentLocation.lat, currentLocation.lng]}
-            icon={createActiveLocationIcon(selectedRegion.aqi, currentLocation.name)}
+            icon={createActiveLocationIcon(activeReg.aqi, currentLocation.name)}
+            eventHandlers={{
+              click: () => onSelectRegion(activeReg),
+            }}
           >
             <Popup>
               <div className="text-xs p-1 font-sans">
                 <div className="font-bold text-sm text-ivory-50">{currentLocation.name}</div>
                 <div className="text-graphite-300 font-mono mt-0.5">
-                  Real-Time AQI: <strong className="text-orange-400">{selectedRegion.aqi} ({selectedRegion.aqiCategory})</strong>
+                  Real-Time AQI: <strong className="text-orange-400">{activeReg.aqi} ({activeReg.aqiCategory})</strong>
                 </div>
-                <div className="text-graphite-300 font-mono text-[11px]">NO₂: {selectedRegion.no2} µg/m³</div>
-                <div className="text-graphite-300 font-mono text-[11px]">Boundary Layer: {selectedRegion.blh} m</div>
-                <div className="text-[10px] text-emerald-400 font-mono mt-1">Live Open-Meteo & ERA5 Feed</div>
+                <div className="text-graphite-300 font-mono text-[11px]">NO₂: {activeReg.no2} µg/m³</div>
+                <div className="text-graphite-300 font-mono text-[11px]">Boundary Layer: {activeReg.blh} m</div>
+                <div className="text-[10px] text-emerald-400 font-mono mt-1">Open-Meteo Model Estimate</div>
               </div>
             </Popup>
           </Marker>
-        )}
+          );
+        })()}
 
         {/* 2. LAYER: Predicted AQI Heat Surface Contours */}
         {layers.predictedAqi && (

@@ -56,18 +56,18 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ diagnostics }) =
           </div>
           <div>
             <h3 className="text-base font-bold text-graphite-900 tracking-tight font-sans">
-              AI Surface Pollution Prediction
+              Baseline Diagnostic Reference (Demo)
             </h3>
             <p className="text-xs text-graphite-500">
-              Satellite-to-Surface Regressor • Spatiotemporal Ensemble Model
+              Illustrative Spatiotemporal Regressor Layout • Demonstration Baseline Only
             </p>
           </div>
         </div>
 
-        {/* Prototype Label Badge */}
+        {/* Demonstration Label Badge */}
         <span className="self-start sm:self-auto text-[11px] font-mono bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-0.5 rounded-full font-bold flex items-center space-x-1">
-          <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping inline-block"></span>
-          <span>Prototype / Mock Model Output</span>
+          <span className="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>
+          <span>Demonstration Baseline (Simulated)</span>
         </span>
       </div>
 

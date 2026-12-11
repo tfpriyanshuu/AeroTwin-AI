@@ -44,80 +44,65 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [highContrastOverlay, setHighContrastOverlay] = useState(false);
 
   const navItems = [
+    { id: 'landing', label: '3D Earth' },
     { id: 'overview', label: 'Overview' },
     { id: 'air-quality', label: 'Air Quality' },
-    { id: 'sources', label: 'Sources & Biomass' },
+    { id: 'sources', label: 'Sources' },
     { id: 'forecast', label: 'AI Prediction' },
-    { id: 'analytics', label: 'Ground Stations' },
+    { id: 'analytics', label: 'Stations' },
   ];
 
   return (
     <>
-      <header className="bg-[#141d18] text-[#f4f6f1] border-b border-[#233229] sticky top-0 z-40 shadow-subtle">
-        <div className="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 gap-3">
+      <header className="bg-slate-950 text-slate-100 border-b border-slate-800 sticky top-0 z-40 shadow-subtle">
+        <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16 gap-4">
             
-            {/* Brand / Logo */}
-            <div className="flex items-center space-x-3 cursor-pointer shrink-0" onClick={() => setActiveTab('overview')}>
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-forest-900 border border-forest-700/60 flex items-center justify-center text-forest-500 shadow-inner">
-                <Satellite className="w-5 h-5 animate-pulse text-emerald-400" />
+            {/* Brand / Logo (returns to 3D Earth Landing Page) */}
+            <button
+              type="button"
+              onClick={() => setActiveTab('landing')}
+              className="flex items-center space-x-3 cursor-pointer shrink-0 text-left"
+              title="Go to AeroTwin 3D Earth Home"
+            >
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-900 border border-sky-500/40 flex items-center justify-center shadow-inner">
+                <Satellite className="w-5 h-5 text-sky-400" />
               </div>
               <div className="hidden sm:block">
                 <div className="flex items-center space-x-2">
-                  <span className="font-bold text-lg tracking-tight text-ivory-50 font-sans">AeroTwin</span>
-                  <span className="text-[10px] uppercase font-mono tracking-widest px-1.5 py-0.5 rounded bg-forest-950/80 text-emerald-400 border border-forest-800">
-                    REAL-TIME
+                  <span className="font-bold text-lg tracking-tight text-white font-sans">AeroTwin</span>
+                  <span className="text-[10px] uppercase font-mono tracking-widest px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                    AI
                   </span>
                 </div>
-                <p className="text-[11px] text-graphite-300 tracking-wide font-mono">
-                  Live Air Quality & Earth Observation
+                <p className="text-xs text-slate-400 tracking-wide font-mono">
+                  Earth Observation &amp; AQI
                 </p>
               </div>
-            </div>
+            </button>
 
-            {/* Global Real-Time Location Search Bar */}
-            <div className="flex-1 max-w-md lg:max-w-lg mx-1 sm:mx-2">
+            {/* Spacious Global Real-Time Location Search Bar */}
+            <div className="flex-1 max-w-xl mx-1 sm:mx-3">
               <LocationSearch
                 currentLocation={currentLocation}
                 onSelectLocation={onSelectLocation}
                 isLoading={isLoadingLocation}
-                compact={true}
+                compact={false}
               />
             </div>
 
-            {/* Center Navigation Links (Desktop) */}
-            <nav className="hidden xl:flex items-center space-x-1 bg-[#0e1612] p-1 rounded-lg border border-[#233229] shrink-0">
-              {navItems.map((item) => {
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setActiveTab(item.id)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-150 flex items-center space-x-1.5 ${
-                      isActive
-                        ? 'bg-[#1e2e24] text-emerald-300 font-semibold shadow-sm border border-forest-700/50'
-                        : 'text-graphite-300 hover:text-ivory-100 hover:bg-[#15211a]'
-                    }`}
-                  >
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-
-            {/* Right Action Bar */}
-            <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+            {/* Right Action Bar (Clean & Uncrowded) */}
+            <div className="flex items-center space-x-2.5 shrink-0">
               
               {/* Real-Time Live Status Pill */}
-              <div className="hidden lg:flex items-center space-x-2 bg-[#0e1612] px-3 py-1.5 rounded-full border border-[#26372d] text-xs font-mono">
+              <div className="hidden md:flex items-center space-x-2 bg-slate-900 px-3 py-1.5 rounded-full border border-slate-800 text-xs font-mono">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-500"></span>
                 </span>
-                <span className="text-graphite-300 text-[11px]">API:</span>
-                <span className="text-emerald-400 font-semibold text-[11px] tracking-wide">LIVE</span>
-                <span className="text-[#3c5043] font-mono">|</span>
-                <span className="text-graphite-300 text-[10px] truncate max-w-[100px]" title={currentLocation.name}>
+                <span className="text-sky-400 font-semibold tracking-wide">LIVE</span>
+                <span className="text-slate-700">|</span>
+                <span className="text-slate-200 truncate max-w-[130px]" title={currentLocation.name}>
                   {currentLocation.name}
                 </span>
               </div>
@@ -126,8 +111,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 onClick={onRefreshFeed}
                 title="Sync Real-Time Air Quality & Meteorology Feed"
-                className={`p-2 rounded-lg bg-[#1a2620] hover:bg-[#22332a] text-graphite-200 hover:text-ivory-50 border border-[#2b3d32] transition-colors ${
-                  isRefreshing ? 'animate-spin text-emerald-400' : ''
+                className={`p-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-800 transition-colors ${
+                  isRefreshing ? 'animate-spin text-sky-400' : ''
                 }`}
               >
                 <RefreshCw className="w-4 h-4" />
@@ -137,7 +122,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 onClick={() => setShowInfoModal(true)}
                 title="Platform Architecture & Data Providers"
-                className="p-2 rounded-lg bg-[#1a2620] hover:bg-[#22332a] text-graphite-200 hover:text-ivory-50 border border-[#2b3d32] transition-colors hidden sm:flex"
+                className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-800 transition-colors hidden sm:flex"
               >
                 <Info className="w-4 h-4" />
               </button>
@@ -146,21 +131,34 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 onClick={() => setShowSettingsModal(true)}
                 title="Satellite & UI Settings"
-                className="p-2 rounded-lg bg-[#1a2620] hover:bg-[#22332a] text-graphite-200 hover:text-ivory-50 border border-[#2b3d32] transition-colors hidden sm:flex"
+                className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-800 transition-colors hidden sm:flex"
               >
                 <Settings className="w-4 h-4" />
               </button>
 
-              {/* User / Org Avatar */}
-              <div className="flex items-center space-x-2 pl-1 border-l border-[#26372d]">
-                <div className="w-8 h-8 rounded-lg bg-[#273a2e] border border-[#3b5243] flex items-center justify-center text-xs font-mono text-emerald-300 font-bold">
-                  AI
-                </div>
-              </div>
-
             </div>
 
           </div>
+
+          {/* Mobile / Tablet Compact Navigation Strip */}
+          <nav className="flex lg:hidden items-center space-x-1.5 overflow-x-auto pb-2.5 pt-0.5 no-scrollbar">
+            {navItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveTab(item.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                    isActive
+                      ? 'bg-sky-500/15 text-sky-300 font-semibold border border-sky-500/40'
+                      : 'text-slate-300 hover:text-white bg-slate-900 border border-slate-800'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
         </div>
       </header>
 

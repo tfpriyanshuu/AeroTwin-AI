@@ -85,15 +85,15 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   };
 
   return (
-    <div className="relative bg-[#ffffff] border border-[#dce3d8] rounded-xl p-4.5 shadow-subtle hover:shadow-panel transition-all duration-200 group flex flex-col justify-between">
+    <div className="relative bg-[#ffffff] border border-[#dce3d8] rounded-2xl p-5 shadow-subtle hover:shadow-panel transition-all duration-200 group flex flex-col justify-between">
       
       {/* Top row: Icon + Title + Info Tooltip */}
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center space-x-2">
-          <div className="w-8 h-8 rounded-lg bg-[#eff4eb] border border-[#d0ddcb] flex items-center justify-center text-[#244331] group-hover:scale-105 transition-transform">
-            <Icon className="w-4 h-4 text-forest-800" />
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center space-x-2.5">
+          <div className="w-9 h-9 rounded-xl bg-[#eff4eb] border border-[#d0ddcb] flex items-center justify-center text-[#244331] group-hover:scale-105 transition-transform">
+            <Icon className="w-4.5 h-4.5 text-forest-800" />
           </div>
-          <span className="text-xs font-semibold text-graphite-700 tracking-wide uppercase font-mono">
+          <span className="text-sm font-semibold text-graphite-800 tracking-wide font-sans">
             {title}
           </span>
         </div>
@@ -104,18 +104,19 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             onMouseEnter={() => setShowTooltip(true)}
             onMouseLeave={() => setShowTooltip(false)}
             onClick={() => setShowTooltip(!showTooltip)}
-            className="text-graphite-400 hover:text-graphite-700 p-1 transition-colors"
+            aria-label={`More info about ${title}`}
+            className="text-graphite-400 hover:text-graphite-700 p-1.5 transition-colors"
           >
-            <Info className="w-3.5 h-3.5" />
+            <Info className="w-4 h-4" />
           </button>
 
           {/* Hover Tooltip Popup */}
           {showTooltip && (
-            <div className="absolute right-0 top-6 w-60 p-2.5 bg-[#141d18] text-ivory-100 text-[11px] rounded-lg shadow-elevation border border-[#2b3c30] z-50 pointer-events-none leading-relaxed">
+            <div className="absolute right-0 top-7 w-64 p-3 bg-[#141d18] text-ivory-100 text-xs rounded-xl shadow-elevation border border-[#2b3c30] z-50 pointer-events-none leading-relaxed">
               <div className="font-semibold text-emerald-400 font-mono mb-1">{title}</div>
               <p className="text-graphite-200">{tooltipText}</p>
               {scientificContext && (
-                <div className="mt-1.5 pt-1.5 border-t border-[#26372d] text-[10px] text-graphite-400 font-mono">
+                <div className="mt-2 pt-2 border-t border-[#26372d] text-[11px] text-graphite-400 font-mono">
                   {scientificContext}
                 </div>
               )}
@@ -125,21 +126,21 @@ export const MetricCard: React.FC<MetricCardProps> = ({
       </div>
 
       {/* Center: Main Value & Unit & Status Badge */}
-      <div className="my-1.5">
-        <div className="flex items-baseline space-x-1.5">
-          <span className="text-2xl sm:text-3xl font-extrabold text-graphite-900 tracking-tight font-sans">
+      <div className="my-2">
+        <div className="flex items-baseline space-x-2">
+          <span className="text-3xl sm:text-4xl font-extrabold text-graphite-900 tracking-tight font-sans">
             {value}
           </span>
           {unit && (
-            <span className="text-xs font-mono text-graphite-500 font-medium">
+            <span className="text-sm font-mono text-graphite-500 font-medium">
               {unit}
             </span>
           )}
         </div>
 
         {statusBadge && (
-          <div className="mt-1.5">
-            <span className={`inline-flex items-center text-[11px] font-mono px-2 py-0.5 rounded-full border ${getBadgeStyle()}`}>
+          <div className="mt-2">
+            <span className={`inline-flex items-center text-xs font-mono px-2.5 py-0.5 rounded-full border ${getBadgeStyle()}`}>
               {statusBadge.text}
             </span>
           </div>
@@ -147,20 +148,20 @@ export const MetricCard: React.FC<MetricCardProps> = ({
       </div>
 
       {/* Bottom: Sparkline + Trend Indicator */}
-      <div className="mt-3 pt-2.5 border-t border-[#eaf0e6] flex items-end justify-between">
+      <div className="mt-3 pt-3 border-t border-[#eaf0e6] flex items-end justify-between">
         
         {/* Trend Indicator */}
         {changePercent !== undefined && (
-          <div className="flex items-center space-x-1 text-[11px] font-mono">
+          <div className="flex items-center space-x-1.5 text-xs font-mono">
             {isPositiveChange ? (
-              <TrendingUp className="w-3.5 h-3.5 text-rust-600" />
+              <TrendingUp className="w-4 h-4 text-rust-600" />
             ) : (
-              <TrendingDown className="w-3.5 h-3.5 text-forest-700" />
+              <TrendingDown className="w-4 h-4 text-forest-700" />
             )}
             <span className={`font-semibold ${isPositiveChange ? 'text-rust-700' : 'text-forest-700'}`}>
               {isPositiveChange ? `+${changePercent}%` : `${changePercent}%`}
             </span>
-            <span className="text-graphite-400 text-[10px] hidden sm:inline">{changeLabel}</span>
+            <span className="text-graphite-400 text-[11px] hidden sm:inline">{changeLabel}</span>
           </div>
         )}
 

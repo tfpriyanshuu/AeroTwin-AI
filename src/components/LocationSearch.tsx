@@ -202,8 +202,8 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
           {/* Location Suggestions List */}
           <div className="max-h-72 overflow-y-auto divide-y divide-[#1e2d23] py-1">
             <div className="px-3 py-1.5 text-[10px] font-mono text-graphite-400 uppercase tracking-wider flex items-center justify-between">
-              <span>{query.trim().length >= 2 ? 'Search Results' : 'Popular Indian Airsheds'}</span>
-              <span className="text-emerald-400">Open-Meteo Global</span>
+              <span>{query.trim().length >= 2 ? 'Search Results' : 'Popular Indian Cities'}</span>
+              <span className="text-sky-400">Open-Meteo Live</span>
             </div>
 
             {results.length > 0 ? (

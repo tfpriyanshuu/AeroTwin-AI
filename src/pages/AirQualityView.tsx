@@ -1,18 +1,16 @@
 import React from 'react';
 import { 
   Wind, 
-  Orbit, 
-  Layers, 
-  Activity, 
-  AlertTriangle, 
-  CheckCircle, 
   ArrowRight, 
-  Sliders, 
-  Info,
-  Building2,
-  MapPin
 } from 'lucide-react';
-import { RegionTelemetry, StationData, MetricSummary, ActiveLocation } from '../types';
+import {
+  ActiveLocation,
+  LiveAirQualityMeta,
+  MetricSummary,
+  PollutantBreakdown,
+  RegionTelemetry,
+  StationData,
+} from '../types';
 import { getAqiTheme } from '../utils/aqiUtils';
 
 interface AirQualityViewProps {
@@ -21,14 +19,16 @@ interface AirQualityViewProps {
   stations: StationData[];
   onSelectRegion: (r: RegionTelemetry) => void;
   currentLocation?: ActiveLocation;
+  pollutantBreakdown?: PollutantBreakdown;
+  liveMeta?: LiveAirQualityMeta;
 }
 
 export const AirQualityView: React.FC<AirQualityViewProps> = ({
-  metrics,
   regions,
-  stations,
   onSelectRegion,
-  currentLocation = { name: 'Delhi', state: 'Delhi NCT', country: 'India', lat: 28.65, lng: 77.23 }
+  currentLocation = { name: 'Delhi', state: 'Delhi NCT', country: 'India', lat: 28.65, lng: 77.23 },
+  pollutantBreakdown,
+  liveMeta,
 }) => {
   return (
     <div className="space-y-6">
@@ -48,12 +48,78 @@ export const AirQualityView: React.FC<AirQualityViewProps> = ({
             Detailed tropospheric column versus ground-level concentration modeling across Indian airsheds and real-time retrieval for <strong className="text-graphite-900">{currentLocation.name}</strong>.
           </p>
         </div>
-        <div className="flex items-center space-x-2 font-mono text-xs text-graphite-500 bg-[#f4f7f2] p-2.5 rounded-lg border border-[#d4decb]">
-          <span>Sentinel-5P L2 DOAS</span>
-          <span className="text-graphite-300">|</span>
-          <span className="text-emerald-700 font-semibold">Live Calibrated</span>
+        <div className="flex flex-col items-start md:items-end gap-1 font-mono text-xs text-graphite-600 bg-[#f4f7f2] p-2.5 rounded-lg border border-[#d4decb]">
+          <div className="flex items-center space-x-2">
+            <span>{liveMeta?.dataSource || 'Open-Meteo Model-Based Estimate'}</span>
+          </div>
+          {liveMeta?.timestamp && (
+            <span className="text-[10px] text-graphite-500">
+              Timestamp: {liveMeta.timestamp} {liveMeta.isModelEstimate ? '• Model Estimate (Not Ground Station)' : ''}
+            </span>
+          )}
         </div>
       </div>
+
+      {/* US AQI vs Indian CPCB AQI Comparison & Live Pollutant Summary */}
+      {liveMeta && (
+        <div className="bg-white border border-[#dce3d8] rounded-xl p-5 shadow-subtle space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#edf1e8]">
+            <div>
+              <h2 className="text-base font-bold text-graphite-900 font-sans">
+                AQI Scale Comparison &amp; Live Pollutants ({currentLocation.name})
+              </h2>
+              <p className="text-xs text-graphite-500">
+                {liveMeta.isModelEstimate
+                  ? 'Derived from Open-Meteo atmospheric model estimates (not official ground-station measurements).'
+                  : 'Retrieved from AeroTwin live telemetry endpoint.'}
+              </p>
+            </div>
+            <span className="text-[10px] font-mono text-graphite-500">
+              Updated: {liveMeta.timestamp}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 font-mono">
+            <div className="p-4 rounded-xl bg-[#f4f7f2] border border-[#d6e0d0] flex items-center justify-between">
+              <div>
+                <div className="text-[11px] text-graphite-600 uppercase">
+                  Indian CPCB AQI (Backend Only)
+                </div>
+                <div className="text-3xl font-black text-graphite-950 font-sans mt-1">
+                  {liveMeta.backendSynced ? (liveMeta.cpcbAqi ?? liveMeta.usAqi ?? 'N/A') : 'N/A'}
+                </div>
+                <div className="text-[10px] text-graphite-500 mt-0.5">
+                  {liveMeta.backendSynced
+                    ? '0–500 National Air Quality Index (India) from /api/live'
+                    : 'Backend /api/live not connected yet (no local AQI calculation performed)'}
+                </div>
+              </div>
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-[#d4decb] text-forest-800">
+                {liveMeta.backendSynced ? liveMeta.cpcbAqiCategory : 'Awaiting Backend'}
+              </span>
+            </div>
+          </div>
+
+          {pollutantBreakdown && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 font-mono">
+              {[
+                { label: 'PM2.5', item: pollutantBreakdown.pm25 },
+                { label: 'PM10', item: pollutantBreakdown.pm10 },
+                { label: 'NO₂', item: pollutantBreakdown.no2 },
+                { label: 'SO₂', item: pollutantBreakdown.so2 },
+                { label: 'CO', item: pollutantBreakdown.co },
+                { label: 'O₃', item: pollutantBreakdown.o3 },
+              ].map((p) => (
+                <div key={p.label} className="p-2.5 rounded-lg bg-[#f8faf7] border border-[#e2e8dc]">
+                  <span className="text-[10px] text-graphite-500 block">{p.label}</span>
+                  <span className="text-base font-bold text-graphite-900 font-sans">{p.item.value}</span>
+                  <span className="text-[10px] text-graphite-500 ml-1">{p.item.unit}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Regional Air Quality Comparison Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

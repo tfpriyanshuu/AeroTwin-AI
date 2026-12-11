@@ -1,22 +1,15 @@
 import React from 'react';
-import { 
-  Flame, 
-  Orbit, 
-  Wind, 
-  MapPin, 
-  Activity, 
-  Layers, 
-  AlertTriangle,
-  Info,
-  Calendar,
-  Factory,
-  Car,
-  Trees,
-  CloudFog,
-  CheckCircle2,
-  Sparkles
+import {
+  Activity,
+  Flame,
 } from 'lucide-react';
-import { FireHotspot, FireBiomassInfluencePoint, PollutantBreakdown, ActiveLocation } from '../types';
+import {
+  ActiveLocation,
+  FireBiomassInfluencePoint,
+  FireHotspot,
+  LiveAirQualityMeta,
+  PollutantBreakdown,
+} from '../types';
 import { FireAnalysis } from '../components/FireAnalysis';
 
 interface SourcesViewProps {
@@ -24,34 +17,17 @@ interface SourcesViewProps {
   biomassData: FireBiomassInfluencePoint[];
   pollutantBreakdown?: PollutantBreakdown;
   currentLocation?: ActiveLocation;
+  liveMeta?: LiveAirQualityMeta;
 }
 
 export const SourcesView: React.FC<SourcesViewProps> = ({
   fireHotspots,
   biomassData,
   pollutantBreakdown,
-  currentLocation = { name: 'Delhi', state: 'Delhi NCT', country: 'India', lat: 28.65, lng: 77.23 }
+  currentLocation = { name: 'Delhi', state: 'Delhi NCT', country: 'India', lat: 28.65, lng: 77.23 },
+  liveMeta,
 }) => {
-  const defaultPollutants: PollutantBreakdown = {
-    pm25: { value: 45.2, unit: 'µg/m³', safeLimit: 30, sharePercent: 32 },
-    pm10: { value: 88.4, unit: 'µg/m³', safeLimit: 60, sharePercent: 24 },
-    no2: { value: 34.8, unit: 'µg/m³', safeLimit: 40, sharePercent: 18 },
-    so2: { value: 12.5, unit: 'µg/m³', safeLimit: 50, sharePercent: 10 },
-    co: { value: 480, unit: 'µg/m³', safeLimit: 2000, sharePercent: 6 },
-    o3: { value: 38.0, unit: 'µg/m³', safeLimit: 100, sharePercent: 10 },
-    dust: { value: 52.0, unit: 'µg/m³', safeLimit: 50, sharePercent: 15 },
-    aod: { value: 0.65, unit: 'optical depth', safeLimit: 0.3, sharePercent: 20 },
-    uvIndex: { value: 2.5, unit: 'UV Index' },
-    dominantPollutant: 'PM2.5',
-    sourceAttribution: [
-      { source: 'Vehicular Emissions', percentage: 38, description: 'Traffic NOx, CO, and ultra-fine carbon exhaust', color: '#16a34a' },
-      { source: 'Industrial & Thermal Power', percentage: 26, description: 'Point-source SO₂, NO2 and industrial combustion', color: '#0284c7' },
-      { source: 'Biomass & Agri Residue', percentage: 22, description: 'Stubble burn plumes, pyrogenic smoke, organic carbon', color: '#ea580c' },
-      { source: 'Road & Construction Dust', percentage: 14, description: 'Resuspended particulate crustal matter (PM10/PM2.5)', color: '#d97706' },
-    ],
-  };
-
-  const pData = pollutantBreakdown || defaultPollutants;
+  const pData = pollutantBreakdown;
 
   return (
     <div className="space-y-6">
@@ -71,13 +47,28 @@ export const SourcesView: React.FC<SourcesViewProps> = ({
             Real-time trace gas retrievals, particulate spectroscopy, and NASA MODIS/VIIRS thermal anomaly tracking for <strong className="text-graphite-900">{currentLocation.name}</strong>.
           </p>
         </div>
-        <div className="flex items-center space-x-2 font-mono text-xs text-graphite-500 bg-[#f4f7f2] p-2.5 rounded-lg border border-[#d4decb]">
-          <span className="text-emerald-700 font-semibold">● Live Sensor Feed</span>
-          <span className="text-graphite-300">|</span>
-          <span>Dominant: <strong className="text-graphite-900">{pData.dominantPollutant}</strong></span>
+        <div className="flex flex-col items-start md:items-end gap-1 font-mono text-xs text-graphite-600 bg-[#f4f7f2] p-2.5 rounded-lg border border-[#d4decb]">
+          <div className="flex items-center space-x-2">
+            <span className="text-emerald-700 font-semibold">
+              ● {liveMeta?.dataSource || 'Open-Meteo Model-Based Estimate'}
+            </span>
+            <span className="text-graphite-300">|</span>
+            <span>Dominant: <strong className="text-graphite-900">{pData?.dominantPollutant ?? 'N/A'}</strong></span>
+          </div>
+          {liveMeta?.timestamp && (
+            <div className="text-[10px] text-graphite-500">
+              Timestamp: {liveMeta.timestamp} {liveMeta.isModelEstimate ? '• Model Estimate (Not Ground Station)' : ''}
+            </div>
+          )}
         </div>
       </div>
 
+      {!pData ? (
+        <div className="bg-white border border-[#dce3d8] rounded-xl p-6 text-center text-xs font-mono text-graphite-600">
+          Live pollutant breakdown is currently unavailable for {currentLocation.name}.
+        </div>
+      ) : (
+        <>
       {/* 1. Real-Time Pollutant Breakdown Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
         
@@ -93,11 +84,11 @@ export const SourcesView: React.FC<SourcesViewProps> = ({
           </div>
           <div className="my-2">
             <span className="text-2xl font-black text-graphite-900 font-sans">{pData.pm25.value}</span>
-            <span className="text-xs text-graphite-500 ml-1">µg/m³</span>
+            <span className="text-xs text-graphite-500 ml-1">{pData.pm25.unit}</span>
           </div>
           <div className="text-[10px] text-graphite-500 border-t border-[#edf1e8] pt-1.5 flex justify-between">
-            <span>WHO 24h Guideline:</span>
-            <strong className="text-graphite-800">{pData.pm25.safeLimit} µg/m³</strong>
+            <span>CPCB / WHO Reference:</span>
+            <strong className="text-graphite-800">{pData.pm25.safeLimit} {pData.pm25.unit}</strong>
           </div>
         </div>
 
@@ -113,11 +104,11 @@ export const SourcesView: React.FC<SourcesViewProps> = ({
           </div>
           <div className="my-2">
             <span className="text-2xl font-black text-graphite-900 font-sans">{pData.pm10.value}</span>
-            <span className="text-xs text-graphite-500 ml-1">µg/m³</span>
+            <span className="text-xs text-graphite-500 ml-1">{pData.pm10.unit}</span>
           </div>
           <div className="text-[10px] text-graphite-500 border-t border-[#edf1e8] pt-1.5 flex justify-between">
             <span>NAAQS 24h Standard:</span>
-            <strong className="text-graphite-800">{pData.pm10.safeLimit} µg/m³</strong>
+            <strong className="text-graphite-800">{pData.pm10.safeLimit} {pData.pm10.unit}</strong>
           </div>
         </div>
 
@@ -133,11 +124,11 @@ export const SourcesView: React.FC<SourcesViewProps> = ({
           </div>
           <div className="my-2">
             <span className="text-2xl font-black text-graphite-900 font-sans">{pData.no2.value}</span>
-            <span className="text-xs text-graphite-500 ml-1">µg/m³</span>
+            <span className="text-xs text-graphite-500 ml-1">{pData.no2.unit}</span>
           </div>
           <div className="text-[10px] text-graphite-500 border-t border-[#edf1e8] pt-1.5 flex justify-between">
             <span>Vehicular Tracer • Limit:</span>
-            <strong className="text-graphite-800">{pData.no2.safeLimit} µg/m³</strong>
+            <strong className="text-graphite-800">{pData.no2.safeLimit} {pData.no2.unit}</strong>
           </div>
         </div>
 
@@ -151,11 +142,11 @@ export const SourcesView: React.FC<SourcesViewProps> = ({
           </div>
           <div className="my-2">
             <span className="text-2xl font-black text-graphite-900 font-sans">{pData.so2.value}</span>
-            <span className="text-xs text-graphite-500 ml-1">µg/m³</span>
+            <span className="text-xs text-graphite-500 ml-1">{pData.so2.unit}</span>
           </div>
           <div className="text-[10px] text-graphite-500 border-t border-[#edf1e8] pt-1.5 flex justify-between">
             <span>Thermal Plant Standard:</span>
-            <strong className="text-graphite-800">{pData.so2.safeLimit} µg/m³</strong>
+            <strong className="text-graphite-800">{pData.so2.safeLimit} {pData.so2.unit}</strong>
           </div>
         </div>
 
@@ -169,11 +160,11 @@ export const SourcesView: React.FC<SourcesViewProps> = ({
           </div>
           <div className="my-2">
             <span className="text-2xl font-black text-graphite-900 font-sans">{pData.co.value}</span>
-            <span className="text-xs text-graphite-500 ml-1">µg/m³</span>
+            <span className="text-xs text-graphite-500 ml-1">{pData.co.unit}</span>
           </div>
           <div className="text-[10px] text-graphite-500 border-t border-[#edf1e8] pt-1.5 flex justify-between">
             <span>Combustion Incomplete:</span>
-            <strong className="text-graphite-800">&lt; 2000 µg/m³</strong>
+            <strong className="text-graphite-800">&lt; {pData.co.safeLimit} {pData.co.unit}</strong>
           </div>
         </div>
 
@@ -187,11 +178,11 @@ export const SourcesView: React.FC<SourcesViewProps> = ({
           </div>
           <div className="my-2">
             <span className="text-2xl font-black text-graphite-900 font-sans">{pData.o3.value}</span>
-            <span className="text-xs text-graphite-500 ml-1">µg/m³</span>
+            <span className="text-xs text-graphite-500 ml-1">{pData.o3.unit}</span>
           </div>
           <div className="text-[10px] text-graphite-500 border-t border-[#edf1e8] pt-1.5 flex justify-between">
             <span>8h Exposure Limit:</span>
-            <strong className="text-graphite-800">{pData.o3.safeLimit} µg/m³</strong>
+            <strong className="text-graphite-800">{pData.o3.safeLimit} {pData.o3.unit}</strong>
           </div>
         </div>
 
@@ -296,14 +287,14 @@ export const SourcesView: React.FC<SourcesViewProps> = ({
         <div className="flex items-center justify-between pb-3 border-b border-[#edf1e8]">
           <div className="flex items-center space-x-2">
             <h3 className="font-bold text-base text-graphite-900 font-sans">
-              MODIS & VIIRS Thermal Anomaly Clusters Near {currentLocation.name}
+              MODIS &amp; VIIRS Thermal Anomaly Clusters Near {currentLocation.name}
             </h3>
             <span className="text-[10px] font-mono bg-rust-100 text-rust-900 px-2 py-0.5 rounded border border-rust-300">
-              Active FRP Detections
+              Demonstration Overlay
             </span>
           </div>
           <span className="text-xs font-mono text-graphite-400">
-            NASA LANCE FIRMS Feed
+            NASA LANCE FIRMS Schema (Demo)
           </span>
         </div>
 
@@ -347,6 +338,8 @@ export const SourcesView: React.FC<SourcesViewProps> = ({
           </table>
         </div>
       </div>
+        </>
+      )}
 
     </div>
   );

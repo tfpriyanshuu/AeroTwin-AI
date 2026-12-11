@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { DashboardView } from './pages/DashboardView';
+import { LandingView } from './pages/LandingView';
 import { AirQualityView } from './pages/AirQualityView';
 import { SourcesView } from './pages/SourcesView';
 import { PredictionView } from './pages/PredictionView';
@@ -9,6 +10,7 @@ import { AnalyticsView } from './pages/AnalyticsView';
 import { WeatherPanel } from './components/WeatherPanel';
 import { Pipeline } from './components/Pipeline';
 import { PredictionCard } from './components/PredictionCard';
+import { AIChatbot } from './components/AIChatbot';
 import { 
   MetricSummary, 
   RegionTelemetry, 
@@ -25,28 +27,27 @@ import {
   ActiveLocation,
   LocationSearchResult,
   PollutantBreakdown,
-  HourlyForecastPoint
+  HourlyForecastPoint,
+  LiveAirQualityMeta
 } from './types';
 import { pollutionService } from './services/pollutionService';
-import { weatherService } from './services/weatherService';
-import { fireService } from './services/fireService';
 import { predictionService } from './services/predictionService';
 import { realtimeAqiService } from './services/realtimeAqiService';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<string>('overview');
+  const [activeTab, setActiveTab] = useState<string>('landing');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [timeWindow, setTimeWindow] = useState<TimeWindow>('7D');
   const [selectedRegion, setSelectedRegion] = useState<RegionTelemetry | null>(null);
 
-  // Active Selected Location State (Default: Delhi, India)
+  // Active Selected Location State (Default: New Delhi, India)
   const [currentLocation, setCurrentLocation] = useState<ActiveLocation>({
-    name: 'Delhi',
+    name: 'New Delhi',
     state: 'NCT of Delhi',
     country: 'India',
-    lat: 28.65195,
-    lng: 77.23149,
+    lat: 28.6139,
+    lng: 77.209,
   });
   const [isLoadingLocation, setIsLoadingLocation] = useState<boolean>(false);
   const [lastUpdatedTime, setLastUpdatedTime] = useState<string>('');
@@ -67,50 +68,66 @@ export function App() {
   const [pipelineStages, setPipelineStages] = useState<PipelineStageInfo[]>([]);
   const [alerts, setAlerts] = useState<AtmosphericAlert[]>([]);
   const [dataSources, setDataSources] = useState<DataSourceItem[]>([]);
+  const [liveMeta, setLiveMeta] = useState<LiveAirQualityMeta | undefined>(undefined);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Core Function to load Live Real-Time Telemetry for a target location
-  const loadLocationData = useCallback(async (loc: ActiveLocation) => {
-    setIsLoadingLocation(true);
-    try {
-      const [bundle, pipeRes, srcRes] = await Promise.all([
-        realtimeAqiService.fetchCompleteTelemetryForLocation(loc),
-        predictionService.getPipelineStages(),
-        pollutionService.getDataSources(),
-      ]);
+  const loadLocationData = useCallback(
+    async (loc: ActiveLocation, options?: { force?: boolean; signal?: AbortSignal }) => {
+      setIsLoadingLocation(true);
+      setLoadError(null);
+      try {
+        const [bundle, pipeRes, srcRes] = await Promise.all([
+          realtimeAqiService.fetchCompleteTelemetryForLocation(loc, options),
+          predictionService.getPipelineStages(),
+          pollutionService.getDataSources(),
+        ]);
 
-      setMetrics(bundle.metrics);
-      setSelectedRegion(bundle.selectedRegion);
-      setRegions(bundle.regions);
-      setWeather(bundle.weather);
-      setPollutantBreakdown(bundle.pollutantBreakdown);
-      setTrend7D(bundle.trend7D);
-      setTrend30D(bundle.trend30D);
-      setTrendMonthly(bundle.trendMonthly);
-      setHourlyForecast(bundle.hourlyForecast);
-      setStations(bundle.stations);
-      setAlerts(bundle.alerts);
-      setPredictionDiagnostics(bundle.predictionDiagnostics);
-      setBiomassData(bundle.biomassData);
-      setFireHotspots(bundle.fireHotspots);
-      setPipelineStages(pipeRes);
-      setDataSources(srcRes);
-      setLastUpdatedTime(bundle.fetchedAt);
-    } catch (err) {
-      console.error('Error fetching real-time location telemetry:', err);
-    } finally {
-      setIsLoadingLocation(false);
-      setIsLoading(false);
-    }
-  }, []);
+        if (options?.signal?.aborted) return;
 
-  // Initial Real-time Data Ingestion
+        setMetrics(bundle.metrics);
+        setSelectedRegion(null);
+        setRegions(bundle.regions);
+        setWeather(bundle.weather);
+        setPollutantBreakdown(bundle.pollutantBreakdown);
+        setTrend7D(bundle.trend7D);
+        setTrend30D(bundle.trend30D);
+        setTrendMonthly(bundle.trendMonthly);
+        setHourlyForecast(bundle.hourlyForecast);
+        setStations(bundle.stations);
+        setAlerts(bundle.alerts);
+        setPredictionDiagnostics(bundle.predictionDiagnostics);
+        setBiomassData(bundle.biomassData);
+        setFireHotspots(bundle.fireHotspots);
+        setPipelineStages(pipeRes);
+        setDataSources(srcRes);
+        setLiveMeta(bundle.liveMeta);
+        setLastUpdatedTime(bundle.fetchedAt);
+        setIsLoading(false);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        console.error('Error fetching real-time location telemetry:', err);
+        setLoadError(err instanceof Error ? err.message : 'Unable to load initial telemetry.');
+        setIsLoading(false);
+      } finally {
+        if (!options?.signal?.aborted) {
+          setIsLoadingLocation(false);
+        }
+      }
+    },
+    []
+  );
+
+  // Initial Real-time Data Ingestion & Sync on location change (with request cancellation)
   useEffect(() => {
-    loadLocationData(currentLocation);
+    const controller = new AbortController();
+    loadLocationData(currentLocation, { signal: controller.signal });
+    return () => controller.abort();
   }, [loadLocationData, currentLocation]);
 
   // Handler when user searches or clicks a location from the autocomplete dropdown / presets
-  const handleSelectLocation = async (locResult: LocationSearchResult) => {
+  const handleSelectLocation = (locResult: LocationSearchResult) => {
     const nextLoc: ActiveLocation = {
       name: locResult.name,
       state: locResult.admin1 || locResult.country || '',
@@ -119,7 +136,6 @@ export function App() {
       lng: locResult.longitude,
     };
     setCurrentLocation(nextLoc);
-    await loadLocationData(nextLoc);
   };
 
   // Handler when user clicks anywhere on the Leaflet map to inspect custom coordinates
@@ -136,20 +152,19 @@ export function App() {
         isCustomCoordinates: true,
       };
       setCurrentLocation(nextLoc);
-      await loadLocationData(nextLoc);
     } catch (err) {
       console.error('Error reverse geocoding map point:', err);
       setIsLoadingLocation(false);
     }
   };
 
-  // Trigger Real-Time Feed Refresh
+  // Trigger Real-Time Feed Refresh (bypasses cache)
   const handleRefreshFeed = async () => {
     setIsRefreshing(true);
     try {
-      await loadLocationData(currentLocation);
+      await loadLocationData(currentLocation, { force: true });
     } finally {
-      setTimeout(() => setIsRefreshing(false), 500);
+      setTimeout(() => setIsRefreshing(false), 400);
     }
   };
 
@@ -162,15 +177,43 @@ export function App() {
         <div className="text-sm font-bold tracking-widest uppercase text-emerald-400 mb-1">
           AeroTwin Real-Time Intelligence Engine
         </div>
-        <p className="text-xs text-graphite-400 font-sans">
-          Fetching live Open-Meteo Air Quality, Sentinel-5P DOAS & ERA5 meteorology...
-        </p>
+        {loadError ? (
+          <div className="text-center space-y-3 mt-2">
+            <p className="text-xs text-rose-300 font-sans max-w-md">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => loadLocationData(currentLocation, { force: true })}
+              className="px-4 py-2 rounded-lg bg-forest-800 hover:bg-forest-700 text-ivory-50 text-xs font-semibold border border-forest-600"
+            >
+              Retry Telemetry Load
+            </button>
+          </div>
+        ) : (
+          <p className="text-xs text-graphite-400 font-sans">
+            Fetching live Open-Meteo Air Quality, Sentinel-5P DOAS &amp; ERA5 meteorology...
+          </p>
+        )}
       </div>
     );
   }
 
+  if (activeTab === 'landing') {
+    return (
+      <>
+        <LandingView
+          currentLocation={currentLocation}
+          liveMeta={liveMeta}
+          pollutantBreakdown={pollutantBreakdown}
+          onSelectLocation={handleSelectLocation}
+          onNavigateToTab={(tab) => setActiveTab(tab)}
+        />
+        <AIChatbot currentLocation={currentLocation} />
+      </>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#f4f6f1] text-graphite-900 font-sans">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
       
       {/* Top Navbar with Real-Time Location Search */}
       <Navbar
@@ -195,7 +238,17 @@ export function App() {
         />
 
         {/* Dynamic Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-[1720px] mx-auto w-full">
+        <main className="flex-1 overflow-y-auto p-5 sm:p-7 lg:p-9 max-w-[1720px] mx-auto w-full">
+          {activeTab === 'landing' && (
+            <LandingView
+              currentLocation={currentLocation}
+              liveMeta={liveMeta}
+              pollutantBreakdown={pollutantBreakdown}
+              onSelectLocation={handleSelectLocation}
+              onNavigateToTab={(tab) => setActiveTab(tab)}
+            />
+          )}
+
           {activeTab === 'overview' && (
             <DashboardView
               metrics={metrics}
@@ -206,6 +259,7 @@ export function App() {
               trend7D={trend7D}
               trend30D={trend30D}
               trendMonthly={trendMonthly}
+              hourlyForecast={hourlyForecast}
               biomassData={biomassData}
               predictionDiagnostics={predictionDiagnostics}
               pipelineStages={pipelineStages}
@@ -219,6 +273,9 @@ export function App() {
               onSelectLocation={handleSelectLocation}
               onMapClickCoordinates={handleMapClickCoordinates}
               lastUpdatedTime={lastUpdatedTime}
+              pollutantBreakdown={pollutantBreakdown}
+              liveMeta={liveMeta}
+              onRefreshFeed={handleRefreshFeed}
               onNavigateToTab={(tab) => setActiveTab(tab)}
             />
           )}
@@ -229,6 +286,8 @@ export function App() {
               regions={regions}
               stations={stations}
               currentLocation={currentLocation}
+              pollutantBreakdown={pollutantBreakdown}
+              liveMeta={liveMeta}
               onSelectRegion={(reg) => {
                 setSelectedRegion(reg);
                 setActiveTab('overview');
@@ -242,6 +301,7 @@ export function App() {
               biomassData={biomassData}
               pollutantBreakdown={pollutantBreakdown}
               currentLocation={currentLocation}
+              liveMeta={liveMeta}
             />
           )}
 
@@ -282,6 +342,9 @@ export function App() {
         </main>
 
       </div>
+
+      {/* Global Floating AI Chatbot accessible from every page */}
+      <AIChatbot currentLocation={currentLocation} />
 
     </div>
   );
